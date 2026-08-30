@@ -49,21 +49,41 @@ pub use self::ut::*;
 // See the FAQ at https://wiki.musl-libc.org/faq#Q:-Why-is-the-utmp/wtmp-functionality-only-implemented-as-stubs?
 // Musl implements only stubs for the utmp functions, and the libc crate issues a deprecation warning about this.
 // However, calling these stubs is the correct approach to maintain consistent behavior with GNU coreutils.
+#[cfg(not(target_env = "ohos"))]
 #[cfg_attr(target_env = "musl", allow(deprecated))]
 pub use libc::endutxent;
+#[cfg(not(target_env = "ohos"))]
 #[cfg_attr(target_env = "musl", allow(deprecated))]
 pub use libc::getutxent;
+#[cfg(not(target_env = "ohos"))]
 #[cfg_attr(target_env = "musl", allow(deprecated))]
 pub use libc::setutxent;
+// On OHOS the SDK libc no longer exports the utmp symbols; provide the same
+// stub behavior as musl (no-op / empty results).
+#[cfg(target_env = "ohos")]
+pub unsafe extern "C" fn endutxent() {}
+#[cfg(target_env = "ohos")]
+pub unsafe extern "C" fn setutxent() {}
+#[cfg(target_env = "ohos")]
+pub unsafe extern "C" fn getutxent() -> *mut libc::utmpx {
+    core::ptr::null_mut()
+}
 use libc::utmpx;
-#[cfg(any(
-    target_vendor = "apple",
-    target_os = "linux",
-    target_os = "netbsd",
-    target_os = "cygwin"
+#[cfg(all(
+    any(
+        target_vendor = "apple",
+        target_os = "linux",
+        target_os = "netbsd",
+        target_os = "cygwin"
+    ),
+    not(target_env = "ohos")
 ))]
 #[cfg_attr(target_env = "musl", allow(deprecated))]
 pub use libc::utmpxname;
+#[cfg(target_env = "ohos")]
+pub unsafe extern "C" fn utmpxname(_file: *const core::ffi::c_char) -> core::ffi::c_int {
+    0
+}
 
 /// # Safety
 /// Just fixed the clippy warning. Please add description here.
@@ -88,19 +108,19 @@ macro_rules! chars2string {
 mod ut {
     pub static DEFAULT_FILE: &str = "/var/run/utmp";
 
-    #[cfg(not(target_env = "musl"))]
+    #[cfg(not(any(target_env = "musl", target_env = "ohos")))]
     pub use libc::__UT_HOSTSIZE as UT_HOSTSIZE;
-    #[cfg(target_env = "musl")]
+    #[cfg(any(target_env = "musl", target_env = "ohos"))]
     pub use libc::UT_HOSTSIZE;
 
-    #[cfg(not(target_env = "musl"))]
+    #[cfg(not(any(target_env = "musl", target_env = "ohos")))]
     pub use libc::__UT_LINESIZE as UT_LINESIZE;
-    #[cfg(target_env = "musl")]
+    #[cfg(any(target_env = "musl", target_env = "ohos"))]
     pub use libc::UT_LINESIZE;
 
-    #[cfg(not(target_env = "musl"))]
+    #[cfg(not(any(target_env = "musl", target_env = "ohos")))]
     pub use libc::__UT_NAMESIZE as UT_NAMESIZE;
-    #[cfg(target_env = "musl")]
+    #[cfg(any(target_env = "musl", target_env = "ohos"))]
     pub use libc::UT_NAMESIZE;
 
     pub const UT_IDSIZE: usize = 4;
